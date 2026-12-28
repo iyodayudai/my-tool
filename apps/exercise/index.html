@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>運動計画・達成記録 | my-tool</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.6 system-ui, sans-serif; color: #17302d; background: #f2f5f2; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    main { width: min(100% - 2rem, 42rem); margin: 1rem auto 3rem; }
+    h1, h2, p { margin: 0 0 .75rem; }
+    h1 { font-size: 1.25rem; }
+    h2 { font-size: 1.1rem; }
+    header, .actions, .day, .views { display: flex; align-items: center; gap: .5rem; }
+    header { justify-content: space-between; }
+    a { color: #155749; }
+    .panel { padding: 1rem; margin-top: 1rem; background: #fff; border: 1px solid #d9e3dd; border-radius: .65rem; }
+    label { display: block; margin-bottom: .65rem; }
+    input, textarea, button { font: inherit; }
+    input, textarea { display: block; width: 100%; min-height: 2.75rem; padding: .45rem .6rem; background: #fff; border: 1px solid #81948c; border-radius: .35rem; color: inherit; }
+    textarea { resize: vertical; }
+    button { min-height: 2.75rem; padding: .4rem .8rem; cursor: pointer; color: #154a3e; background: #eef6f2; border: 1px solid #7a9e91; border-radius: .35rem; }
+    button.main, .views [aria-pressed=true] { color: #fff; background: #155749; }
+    button.danger { margin-left: auto; color: #8c2f22; background: #fff; border-color: #c98f86; }
+    .views button { flex: 1; }
+    .day { margin-top: 1rem; }
+    .day input { flex: 1; min-width: 0; }
+    .day button { flex: none; }
+    #day-label { margin: .5rem 0 0; font-weight: 600; }
+    ul { list-style: none; margin: 0 0 .75rem; padding: 0; }
+    li { display: flex; align-items: center; gap: .5rem; border-top: 1px solid #e4ebe7; }
+    li:first-child { border-top: 0; }
+    .entry { flex: 1; min-width: 0; }
+    .text { display: block; width: 100%; padding: .5rem 0; text-align: left; overflow-wrap: anywhere; color: inherit; background: none; border: 0; }
+    .link { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; margin-bottom: .5rem; }
+    .link img { object-fit: cover; background: #d9e3dd; border-radius: .35rem; }
+    .text small { display: block; white-space: pre-wrap; color: #4a625b; }
+    .done { flex: none; color: #155749; font-weight: 600; }
+    .add { display: flex; gap: .5rem; }
+    .add input { flex: 1; min-width: 0; }
+    .add button { flex: none; }
+    .empty, #status { color: #4a625b; }
+    #status { min-height: 1.6em; margin: .5rem 0 0; }
+    dialog { width: min(100% - 2rem, 30rem); padding: 1rem; color: inherit; border: 1px solid #81948c; border-radius: .65rem; }
+    dialog::backdrop { background: rgb(23 48 45 / .45); }
+    :focus-visible { outline: 3px solid #d08a1d; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+<main>
+  <header><h1>運動計画・達成記録</h1><a href="../../">my-tool</a></header>
+  <p id="status" role="status">接続を確認しています。</p>
+  <form id="login" class="panel" hidden>
+    <label>メールアドレス<input name="email" type="email" autocomplete="username" required></label>
+    <label>パスワード<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="main">ログイン</button>
+  </form>
+  <div id="workspace" hidden>
+    <div class="views">
+      <button id="show-day" type="button" aria-pressed="true">日ごと</button>
+      <button id="show-history" type="button" aria-pressed="false">これまでの記録</button>
+    </div>
+    <div id="day-view">
+      <div class="day">
+        <button id="previous" type="button" aria-label="前の日">‹</button>
+        <input id="date" type="date" aria-label="表示する日付" required>
+        <button id="next" type="button" aria-label="次の日">›</button>
+        <button id="today" type="button">今日</button>
+      </div>
+      <p id="day-label"></p>
+      <section class="panel" aria-labelledby="plans-heading">
+        <h2 id="plans-heading">予定</h2>
+        <ul id="plans"></ul>
+        <form id="add-plan" class="add">
+          <input name="title" maxlength="1000" aria-label="追加する予定" placeholder="運動名やYouTubeのURL" required>
+          <button>追加</button>
+        </form>
+      </section>
+      <section class="panel" aria-labelledby="records-heading">
+        <h2 id="records-heading">達成したこと</h2>
+        <ul id="records"></ul>
+        <form id="add-record" class="add">
+          <input name="title" maxlength="1000" aria-label="追加する達成記録" placeholder="したことやYouTubeのURL" required>
+          <button>記録</button>
+        </form>
+      </section>
+    </div>
+    <section id="history-view" class="panel" aria-labelledby="history-heading" hidden>
+      <h2 id="history-heading">これまでの記録</h2>
+      <div id="history"></div>
+      <button id="more" type="button" hidden>さらに表示</button>
+    </section>
+    <div class="actions panel">
+      <button id="reload" type="button">最新データを取得</button>
+      <button id="logout" type="button">ログアウト</button>
+    </div>
+  </div>
+</main>
+<dialog id="editor" aria-labelledby="editor-title">
+  <form id="edit">
+    <h2 id="editor-title"></h2>
+    <label>日付<input name="date" type="date" required></label>
+    <label>内容（YouTubeのURLも可）<input name="title" maxlength="1000" required></label>
+    <label>メモ（回数・重量・感想など）<textarea name="note" rows="3" maxlength="1000"></textarea></label>
+    <p id="edit-status" role="alert"></p>
+    <div class="actions">
+      <button class="main">保存</button>
+      <button id="cancel" type="button">閉じる</button>
+      <button id="delete" type="button" class="danger">削除</button>
+    </div>
+  </form>
+</dialog>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
